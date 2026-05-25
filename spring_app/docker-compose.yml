@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  app:
+    build:
+      context: .
+    restart: unless-stopped
+    ports:
+      - "8003:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/spring_db
+      - SPRING_DATASOURCE_USERNAME=spring_user
+      - SPRING_DATASOURCE_PASSWORD=secret
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: spring_user
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: spring_db
+    volumes:
+      - spring_db_data:/var/lib/postgresql/data
+
+volumes:
+  spring_db_data:
