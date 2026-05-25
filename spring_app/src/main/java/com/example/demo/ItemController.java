@@ -16,17 +16,22 @@ public class ItemController {
 
     @GetMapping("/")
     public String home(Model model) {
-        model.addAttribute("items", repository.findAllByOrderByIdDesc());
-        model.addAttribute("totalRegistros", repository.count());
-        model.addAttribute("nuevoItem", new Item());
+        model.addAttribute("jugadores", repository.findAllByOrderByIdDesc());
+        model.addAttribute("totalJugadores", repository.count());
+        model.addAttribute("nuevoJugador", new Item());
         return "index";
     }
 
     @PostMapping("/agregar")
-    public String agregar(@ModelAttribute Item nuevoItem, RedirectAttributes redirectAttributes) {
-        if (nuevoItem.getNombre() != null && !nuevoItem.getNombre().isBlank()) {
-            repository.save(new Item(nuevoItem.getNombre(), nuevoItem.getDescripcion()));
-            redirectAttributes.addFlashAttribute("mensaje", "Registro '" + nuevoItem.getNombre() + "' guardado exitosamente.");
+    public String agregar(@ModelAttribute("nuevoJugador") Item nuevoJugador, RedirectAttributes redirectAttributes) {
+        if (nuevoJugador.getNombre() != null && !nuevoJugador.getNombre().isBlank()) {
+            repository.save(new Item(
+                nuevoJugador.getNombre(),
+                nuevoJugador.getEquipo(),
+                nuevoJugador.getPosicion(),
+                nuevoJugador.getNumero()
+            ));
+            redirectAttributes.addFlashAttribute("mensaje", "⚽ Jugador '" + nuevoJugador.getNombre() + "' registrado exitosamente!");
         }
         return "redirect:/";
     }
@@ -35,7 +40,7 @@ public class ItemController {
     public String eliminar(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         if (repository.existsById(id)) {
             repository.deleteById(id);
-            redirectAttributes.addFlashAttribute("mensaje", "Registro eliminado correctamente.");
+            redirectAttributes.addFlashAttribute("mensaje", "🗑️ Jugador eliminado correctamente.");
         }
         return "redirect:/";
     }

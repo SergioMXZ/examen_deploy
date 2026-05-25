@@ -4,7 +4,7 @@
   --bg: #ffffff;
   --border: #e5e7eb;
   --code-bg: #f9fafb;
-  --accent-bg: rgba(99, 102, 241, 0.05);
+  --accent-bg: rgba(22, 163, 74, 0.05);
 
   font-family: system-ui, -apple-system, sans-serif;
   line-height: 1.5;
@@ -24,7 +24,30 @@
     --bg: #111827;
     --border: #374151;
     --code-bg: #1f2937;
-    --accent-bg: rgba(99, 102, 241, 0.1);
+    --accent-bg: rgba(22, 163, 74, 0.1);
+  }
+
+  .stat-badge {
+    background: #064e3b;
+    color: #a7f3d0;
+    border-color: #065f46;
+  }
+
+  .team-badge {
+    background: #1e3a5f;
+    color: #93c5fd;
+  }
+
+  thead {
+    background: #064e3b;
+  }
+
+  th {
+    color: #a7f3d0;
+  }
+
+  tbody tr:hover {
+    background: #1f2937;
   }
 }
 

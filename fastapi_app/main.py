@@ -4,6 +4,7 @@ from sqlalchemy import create_engine, Column, Integer, String, DateTime
 from sqlalchemy.orm import sessionmaker, declarative_base
 from datetime import datetime
 from pydantic import BaseModel
+from typing import Optional
 
 # 1. Conexión a la base de datos
 DATABASE_URL = "postgresql://fastapi_user:secret@db:5432/fastapi_db"
@@ -13,18 +14,20 @@ Base = declarative_base()
 
 
 # 2. Modelo de persistencia
-class Registro(Base):
-    __tablename__ = "registros"
+class Jugador(Base):
+    __tablename__ = "jugadores"
     id = Column(Integer, primary_key=True, index=True)
     nombre = Column(String, index=True)
-    descripcion = Column(String, nullable=True)
-    fecha_creacion = Column(DateTime, default=datetime.utcnow)
+    equipo = Column(String, nullable=True)
+    posicion = Column(String, nullable=True)
+    numero = Column(Integer, nullable=True)
+    fecha_registro = Column(DateTime, nullable=True, default=datetime.utcnow)
 
 
 # Crea la tabla en Postgres si no existe
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="FastAPI Registros", version="1.0.0")
+app = FastAPI(title="⚽ API Futbol - Gestión de Jugadores", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,16 +39,20 @@ app.add_middleware(
 
 
 # Schemas
-class RegistroCreate(BaseModel):
+class JugadorCreate(BaseModel):
     nombre: str
-    descripcion: str = ""
+    equipo: str = ""
+    posicion: str = ""
+    numero: int = 0
 
 
-class RegistroResponse(BaseModel):
+class JugadorResponse(BaseModel):
     id: int
     nombre: str
-    descripcion: str | None
-    fecha_creacion: datetime
+    equipo: Optional[str] = None
+    posicion: Optional[str] = None
+    numero: Optional[int] = None
+    fecha_registro: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -54,49 +61,62 @@ class RegistroResponse(BaseModel):
 @app.get("/")
 def read_root():
     db = SessionLocal()
-    cantidad = db.query(Registro).count()
-    db.close()
-    return {"mensaje": f"FastAPI conectado a Postgres! Hay {cantidad} registros en la BD."}
-
-
-@app.get("/registros", response_model=list[RegistroResponse])
-def listar_registros():
-    db = SessionLocal()
-    registros = db.query(Registro).order_by(Registro.id.desc()).all()
-    db.close()
-    return registros
-
-
-@app.post("/registros", response_model=RegistroResponse)
-def crear_registro(data: RegistroCreate):
-    db = SessionLocal()
-    nuevo = Registro(nombre=data.nombre, descripcion=data.descripcion)
-    db.add(nuevo)
-    db.commit()
-    db.refresh(nuevo)
-    db.close()
-    return nuevo
-
-
-@app.delete("/registros/{registro_id}")
-def eliminar_registro(registro_id: int):
-    db = SessionLocal()
-    registro = db.query(Registro).filter(Registro.id == registro_id).first()
-    if not registro:
+    try:
+        cantidad = db.query(Jugador).count()
+        return {"mensaje": f"⚽ API Futbol conectada! Hay {cantidad} jugadores registrados."}
+    finally:
         db.close()
-        raise HTTPException(status_code=404, detail="Registro no encontrado")
-    db.delete(registro)
-    db.commit()
-    db.close()
-    return {"status": "ok", "eliminado": registro_id}
 
 
-# Mantener compatibilidad con endpoint anterior
-@app.post("/agregar/{nombre}")
-def add_item(nombre: str):
+@app.get("/jugadores", response_model=list[JugadorResponse])
+def listar_jugadores():
     db = SessionLocal()
-    nuevo = Registro(nombre=nombre, descripcion="Agregado via endpoint legacy")
-    db.add(nuevo)
-    db.commit()
-    db.close()
-    return {"status": "ok", "agregado": nombre}
+    try:
+        jugadores = db.query(Jugador).order_by(Jugador.id.desc()).all()
+        return jugadores
+    finally:
+        db.close()
+
+
+@app.post("/jugadores", response_model=JugadorResponse)
+def crear_jugador(data: JugadorCreate):
+    db = SessionLocal()
+    try:
+        nuevo = Jugador(
+            nombre=data.nombre,
+            equipo=data.equipo,
+            posicion=data.posicion,
+            numero=data.numero,
+            fecha_registro=datetime.utcnow()
+        )
+        db.add(nuevo)
+        db.commit()
+        db.refresh(nuevo)
+        return nuevo
+    finally:
+        db.close()
+
+
+@app.delete("/jugadores/{jugador_id}")
+def eliminar_jugador(jugador_id: int):
+    db = SessionLocal()
+    try:
+        jugador = db.query(Jugador).filter(Jugador.id == jugador_id).first()
+        if not jugador:
+            raise HTTPException(status_code=404, detail="Jugador no encontrado")
+        db.delete(jugador)
+        db.commit()
+        return {"status": "ok", "eliminado": jugador_id}
+    finally:
+        db.close()
+
+
+@app.get("/stats")
+def estadisticas():
+    db = SessionLocal()
+    try:
+        total = db.query(Jugador).count()
+        equipos = db.query(Jugador.equipo).distinct().count()
+        return {"total_jugadores": total, "total_equipos": equipos}
+    finally:
+        db.close()

@@ -4,66 +4,89 @@ import './App.css'
 const API_URL = 'https://api.sergiomxz.site'
 
 function App() {
-  const [registros, setRegistros] = useState([])
+  const [jugadores, setJugadores] = useState([])
   const [nombre, setNombre] = useState('')
-  const [descripcion, setDescripcion] = useState('')
+  const [equipo, setEquipo] = useState('')
+  const [posicion, setPosicion] = useState('')
+  const [numero, setNumero] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [stats, setStats] = useState({ total_jugadores: 0, total_equipos: 0 })
 
-  const cargarRegistros = async () => {
+  const cargarJugadores = async () => {
     try {
-      const res = await fetch(`${API_URL}/registros`)
+      const res = await fetch(`${API_URL}/jugadores`)
       if (res.ok) {
         const data = await res.json()
-        setRegistros(data)
+        setJugadores(data)
       }
     } catch (err) {
-      setMensaje('Error al conectar con la API')
+      setMensaje('❌ Error al conectar con la API')
     } finally {
       setLoading(false)
     }
   }
 
+  const cargarStats = async () => {
+    try {
+      const res = await fetch(`${API_URL}/stats`)
+      if (res.ok) {
+        const data = await res.json()
+        setStats(data)
+      }
+    } catch (err) { /* silencioso */ }
+  }
+
   useEffect(() => {
-    cargarRegistros()
+    cargarJugadores()
+    cargarStats()
   }, [])
 
-  const agregarRegistro = async (e) => {
+  const agregarJugador = async (e) => {
     e.preventDefault()
     if (!nombre.trim()) return
     setSubmitting(true)
     try {
-      const res = await fetch(`${API_URL}/registros`, {
+      const res = await fetch(`${API_URL}/jugadores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, descripcion })
+        body: JSON.stringify({
+          nombre,
+          equipo,
+          posicion,
+          numero: numero ? parseInt(numero) : 0
+        })
       })
       if (res.ok) {
         setNombre('')
-        setDescripcion('')
-        setMensaje('Registro agregado correctamente')
-        cargarRegistros()
+        setEquipo('')
+        setPosicion('')
+        setNumero('')
+        setMensaje('⚽ Jugador registrado correctamente')
+        cargarJugadores()
+        cargarStats()
       } else {
-        setMensaje('Error al agregar registro')
+        setMensaje('❌ Error al registrar jugador')
       }
     } catch (err) {
-      setMensaje('Error de conexión')
+      setMensaje('❌ Error de conexión')
     } finally {
       setSubmitting(false)
       setTimeout(() => setMensaje(''), 3000)
     }
   }
 
-  const eliminarRegistro = async (id) => {
+  const eliminarJugador = async (id) => {
     try {
-      const res = await fetch(`${API_URL}/registros/${id}`, { method: 'DELETE' })
+      const res = await fetch(`${API_URL}/jugadores/${id}`, { method: 'DELETE' })
       if (res.ok) {
-        setMensaje('Registro eliminado')
-        cargarRegistros()
+        setMensaje('🗑️ Jugador eliminado')
+        cargarJugadores()
+        cargarStats()
       }
     } catch (err) {
-      setMensaje('Error al eliminar')
+      setMensaje('❌ Error al eliminar')
     } finally {
       setTimeout(() => setMensaje(''), 3000)
     }
@@ -72,72 +95,110 @@ function App() {
   return (
     <div className="app-container">
       <header className="app-header">
-        <h1>📋 Panel de Registros</h1>
-        <p className="subtitle">Conectado a FastAPI + PostgreSQL</p>
+        <h1>⚽ Gestión de Jugadores</h1>
+        <p className="subtitle">Panel de administración de plantilla futbolística</p>
+        <div className="stats-bar">
+          <span className="stat-badge">🏃 {stats.total_jugadores} jugadores</span>
+          <span className="stat-badge">🏟️ {stats.total_equipos} equipos</span>
+        </div>
       </header>
 
       {mensaje && <div className="toast">{mensaje}</div>}
 
       <section className="form-section">
-        <h2>Agregar nuevo registro</h2>
-        <form onSubmit={agregarRegistro} className="form">
-          <div className="form-group">
-            <label htmlFor="nombre">Nombre</label>
-            <input
-              id="nombre"
-              type="text"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej: Mi registro"
-              required
-            />
+        <h2>➕ Registrar Jugador</h2>
+        <form onSubmit={agregarJugador} className="form">
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="nombre">Nombre del jugador</label>
+              <input
+                id="nombre"
+                type="text"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej: Lionel Messi"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="equipo">Equipo</label>
+              <input
+                id="equipo"
+                type="text"
+                value={equipo}
+                onChange={(e) => setEquipo(e.target.value)}
+                placeholder="Ej: Inter Miami"
+              />
+            </div>
           </div>
-          <div className="form-group">
-            <label htmlFor="descripcion">Descripción</label>
-            <input
-              id="descripcion"
-              type="text"
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-              placeholder="Ej: Descripción opcional"
-            />
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="posicion">Posición</label>
+              <select
+                id="posicion"
+                value={posicion}
+                onChange={(e) => setPosicion(e.target.value)}
+              >
+                <option value="">Seleccionar...</option>
+                <option value="Portero">Portero</option>
+                <option value="Defensa">Defensa</option>
+                <option value="Mediocampista">Mediocampista</option>
+                <option value="Delantero">Delantero</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="numero">Número</label>
+              <input
+                id="numero"
+                type="number"
+                min="1"
+                max="99"
+                value={numero}
+                onChange={(e) => setNumero(e.target.value)}
+                placeholder="Ej: 10"
+              />
+            </div>
+            <button type="submit" disabled={submitting} className="btn-primary">
+              {submitting ? 'Guardando...' : '⚽ Registrar'}
+            </button>
           </div>
-          <button type="submit" disabled={submitting} className="btn-primary">
-            {submitting ? 'Guardando...' : '+ Agregar Registro'}
-          </button>
         </form>
       </section>
 
       <section className="table-section">
-        <h2>Registros ({registros.length})</h2>
+        <h2>📋 Plantilla ({jugadores.length})</h2>
         {loading ? (
-          <p className="loading">Cargando registros...</p>
-        ) : registros.length === 0 ? (
-          <p className="empty">No hay registros aún. Agrega uno arriba.</p>
+          <p className="loading">Cargando jugadores...</p>
+        ) : jugadores.length === 0 ? (
+          <p className="empty">No hay jugadores registrados. ¡Agrega el primero!</p>
         ) : (
           <div className="table-wrapper">
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Nombre</th>
-                  <th>Descripción</th>
-                  <th>Fecha</th>
+                  <th>#</th>
+                  <th>Jugador</th>
+                  <th>Equipo</th>
+                  <th>Posición</th>
+                  <th>Dorsal</th>
+                  <th>Registro</th>
                   <th>Acción</th>
                 </tr>
               </thead>
               <tbody>
-                {registros.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.id}</td>
-                    <td>{r.nombre}</td>
-                    <td>{r.descripcion || '—'}</td>
-                    <td>{new Date(r.fecha_creacion).toLocaleString()}</td>
+                {jugadores.map((j) => (
+                  <tr key={j.id}>
+                    <td>{j.id}</td>
+                    <td className="player-name">{j.nombre}</td>
+                    <td><span className="team-badge">{j.equipo || '—'}</span></td>
+                    <td><span className={`pos-badge pos-${(j.posicion || '').toLowerCase()}`}>{j.posicion || '—'}</span></td>
+                    <td className="dorsal">{j.numero || '—'}</td>
+                    <td className="date">{j.fecha_registro ? new Date(j.fecha_registro).toLocaleDateString() : '—'}</td>
                     <td>
                       <button
-                        onClick={() => eliminarRegistro(r.id)}
+                        onClick={() => eliminarJugador(j.id)}
                         className="btn-delete"
-                        aria-label={`Eliminar registro ${r.nombre}`}
+                        aria-label={`Eliminar jugador ${j.nombre}`}
                       >
                         🗑️
                       </button>
@@ -151,7 +212,7 @@ function App() {
       </section>
 
       <footer className="app-footer">
-        <p>React + Vite | Consumiendo <a href={`${API_URL}/docs`} target="_blank" rel="noopener noreferrer">FastAPI</a></p>
+        <p>⚽ React + Vite | Consumiendo <a href={`${API_URL}/docs`} target="_blank" rel="noopener noreferrer">FastAPI</a></p>
       </footer>
     </div>
   )
