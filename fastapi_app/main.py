@@ -27,6 +27,23 @@ class Jugador(Base):
 # Crea la tabla en Postgres si no existe
 Base.metadata.create_all(bind=engine)
 
+# Seed: insertar datos de ejemplo si la tabla está vacía
+def seed_data():
+    db = SessionLocal()
+    try:
+        if db.query(Jugador).count() == 0:
+            ejemplos = [
+                Jugador(nombre="Lionel Messi", equipo="Inter Miami", posicion="Delantero", numero=10, fecha_registro=datetime.utcnow()),
+                Jugador(nombre="Cristiano Ronaldo", equipo="Al Nassr", posicion="Delantero", numero=7, fecha_registro=datetime.utcnow()),
+                Jugador(nombre="Andrés Iniesta", equipo="Emirates Club", posicion="Mediocampista", numero=8, fecha_registro=datetime.utcnow()),
+            ]
+            db.add_all(ejemplos)
+            db.commit()
+    finally:
+        db.close()
+
+seed_data()
+
 app = FastAPI(title="⚽ API Futbol - Gestión de Jugadores", version="1.0.0")
 
 app.add_middleware(
